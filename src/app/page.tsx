@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, Mic, MicOff } from "lucide-react";
@@ -325,10 +326,18 @@ export default function HomePage() {
         </section>
 
         {/* Sample Crash Inputs */}
-        <section className="mt-5 pb-4">
-          <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6A6760]">
-            {lang === "hi" ? "डेमो परीक्षण" : "Sample crash inputs"}
-          </p>
+        <section className="mt-5 pb-2">
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#6A6760]">
+              {lang === "hi" ? "डेमो परीक्षण" : "Sample crash inputs"}
+            </p>
+            <Link
+              href="/log"
+              className="text-[11px] font-bold text-[#0B6B62] underline underline-offset-2"
+            >
+              {lang === "hi" ? "लाइव लॉग ↗" : "Incident log ↗"}
+            </Link>
+          </div>
           <div className="divide-y divide-[#D8D4C8]">
             {DEMO_SCENARIOS.map((sc) => (
               <button
