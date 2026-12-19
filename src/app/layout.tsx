@@ -4,6 +4,7 @@ import {
   IBM_Plex_Mono,
   Noto_Sans_Devanagari,
 } from "next/font/google";
+import { RescueProvider } from "@/components/RescueContext";
 import "./globals.css";
 
 const instrumentSans = Instrument_Sans({
@@ -61,7 +62,7 @@ export default function RootLayout({
       className={`${instrumentSans.variable} ${ibmPlexMono.variable} ${devanagari.variable}`}
     >
       <body className="min-h-dvh bg-[#ECEAE2] text-[#111110] antialiased selection:bg-[#C8281E] selection:text-white">
-        {children}
+        <RescueProvider>{children}</RescueProvider>
       </body>
     </html>
   );

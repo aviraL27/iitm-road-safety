@@ -1,5 +1,5 @@
-const CACHE_NAME = "rah-saathi-v1";
-const PRECACHE_URLS = ["/", "/manifest.json", "/icon.svg"];
+const CACHE_NAME = "rah-saathi-v2";
+const PRECACHE_URLS = ["/", "/aid", "/hospitals", "/rights", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -24,9 +24,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
-
-  // Never cache live API triage calls
   if (request.url.includes("/api/")) return;
+
+  // Never intercept dev server localhost chunks
+  if (request.url.includes("localhost") || request.url.includes("127.0.0.1")) {
+    return;
+  }
 
   event.respondWith(
     fetch(request)
