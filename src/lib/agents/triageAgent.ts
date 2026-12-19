@@ -1,4 +1,3 @@
-import Groq from "groq-sdk";
 import { z } from "zod";
 import type { InjuryCode, Lang } from "../types";
 
@@ -124,8 +123,7 @@ export async function runTriageAgent(
     };
   }
 
-  const groq = new Groq({ apiKey });
-  const model = process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+  const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
 
   const systemPrompt = `You are the Intake & Triage Agent for Rah-Saathi, an Indian road crash emergency assistant.
 Extract ONLY factual emergency cues from the bystander's speech (Hindi, Hinglish, or English).
@@ -148,26 +146,60 @@ Return ONLY valid JSON matching this exact shape:
 }`;
 
   try {
-    const completion = await groq.chat.completions.create({
-      model,
-      temperature: 0.1,
-      max_tokens: 450,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: systemPrompt },
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let rawContent = "";
+    try {
+      const apiRes = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
         {
-          role: "user",
-          content: `Bystander speech: "${transcript}"\nTapped quick buttons: ${JSON.stringify(presetTags)}`,
-        },
-      ],
-    });
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.1,
+            max_tokens: 700,
+            messages: [
+              { role: "system", content: systemPrompt },
+              {
+                role: "user",
+                content: `Bystander speech: "${transcript}"\nTapped quick buttons: ${JSON.stringify(presetTags)}`,
+              },
+            ],
+          }),
+          signal: controller.signal,
+        }
+      );
 
-    const content = completion.choices[0]?.message?.content;
-    if (!content) {
+      if (!apiRes.ok) {
+        const errText = await apiRes.text().catch(() => "");
+        throw new Error(`Groq HTTP ${apiRes.status}: ${errText.slice(0, 140)}`);
+      }
+
+      const data = await apiRes.json();
+      rawContent = String(data?.choices?.[0]?.message?.content ?? "");
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!rawContent) {
       throw new Error("Empty response from Groq");
     }
 
-    const parsed = JSON.parse(content);
+    const cleaned = rawContent
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+    const jsonStart = cleaned.indexOf("{");
+    const jsonEnd = cleaned.lastIndexOf("}");
+    if (jsonStart === -1 || jsonEnd === -1) {
+      throw new Error("No JSON object found in Groq response");
+    }
+
+    const parsed = JSON.parse(cleaned.slice(jsonStart, jsonEnd + 1));
     const validated = TriageSchema.parse(parsed);
     return { output: validated, usedAi: true };
   } catch (err) {
