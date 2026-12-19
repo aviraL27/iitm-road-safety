@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, MessageSquare, Phone } from "lucide-react";
+import { ArrowLeft, ChevronDown, MessageSquare, Phone } from "lucide-react";
 import { useRescue } from "./RescueContext";
-import { UI_COPY, UI_LANG_LABEL } from "@/lib/i18n";
+import { UI_COPY, UI_LANG_FULL, UI_LANG_ORDER, type UiLang } from "@/lib/i18n";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
     lang,
     uiLang,
-    cycleUiLang,
+    setUiLang,
     isOffline,
     setDemoOffline,
     result,
@@ -91,14 +91,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={cycleUiLang}
-            className="tap-press h-11 border-l border-[#D8D4C8] pl-4 font-bold tracking-wide text-[#111110]"
-            title="Switch language: Hindi / English / Odia / Tamil"
-          >
-            {UI_LANG_LABEL[uiLang]}
-          </button>
+          <div className="relative flex h-11 items-center border-l border-[#D8D4C8] pl-3">
+            <select
+              value={uiLang}
+              onChange={(e) => setUiLang(e.target.value as UiLang)}
+              aria-label="Select language"
+              className="tap-press h-9 cursor-pointer appearance-none bg-transparent pr-5 text-[12px] font-bold text-[#111110] outline-none"
+            >
+              {UI_LANG_ORDER.map((code) => (
+                <option key={code} value={code} className="bg-white text-[#111110]">
+                  {UI_LANG_FULL[code]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-[#4A4843]"
+              strokeWidth={2.4}
+            />
+          </div>
         </div>
       </header>
 

@@ -33,6 +33,7 @@ interface RescueContextValue {
   lang: Lang;
   setLang: React.Dispatch<React.SetStateAction<Lang>>;
   uiLang: UiLang;
+  setUiLang: (next: UiLang) => void;
   cycleUiLang: () => void;
   isOffline: boolean;
   demoOffline: boolean;
@@ -71,10 +72,14 @@ const RescueContext = createContext<RescueContextValue | null>(null);
 
 export function RescueProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Lang>("hi");
-  const [uiLang, setUiLang] = useState<UiLang>("hi");
+  const [uiLang, setUiLangState] = useState<UiLang>("hi");
+  const setUiLang = useCallback((next: UiLang) => {
+    setUiLangState(next);
+    setLang(next === "hi" ? "hi" : "en");
+  }, []);
   const cycleUiLang = useCallback(() => {
     const order: UiLang[] = ["hi", "en", "or", "ta"];
-    setUiLang((prev) => {
+    setUiLangState((prev) => {
       const next = order[(order.indexOf(prev) + 1) % order.length];
       setLang(next === "hi" ? "hi" : "en");
       return next;
@@ -415,6 +420,7 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
         lang,
         setLang,
         uiLang,
+        setUiLang,
         cycleUiLang,
         isOffline,
         demoOffline,

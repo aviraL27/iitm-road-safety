@@ -9,6 +9,13 @@ export const UI_LANG_LABEL: Record<UiLang, string> = {
   ta: "தமி",
 };
 
+export const UI_LANG_FULL: Record<UiLang, string> = {
+  hi: "हिंदी",
+  en: "English",
+  or: "ଓଡ଼ିଆ",
+  ta: "தமிழ்",
+};
+
 export const UI_COPY: Record<
   UiLang,
   {
