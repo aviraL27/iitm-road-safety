@@ -174,6 +174,9 @@ const POLICY_DOCS = [
 ];
 
 const HOSPITALS = [
+  { id: "seed-lko-kgmu", name: "KGMU Trauma Centre (Lucknow)", city: "Lucknow", state: "Uttar Pradesh", corridor: "NH-27 / Chowk, Lucknow", lat: 26.8691, lng: 80.9163, phone: "0522-2257540", traumaLevel: "LEVEL_1", isPmRahatReady: true, hasEmergency: true, source: "SEED" },
+  { id: "seed-lko-rmlims", name: "Dr. RMLIMS Hospital (Gomti Nagar)", city: "Lucknow", state: "Uttar Pradesh", corridor: "Vibhuti Khand / Gomti Nagar", lat: 26.8669, lng: 81.0029, phone: "0522-6692000", traumaLevel: "LEVEL_1", isPmRahatReady: true, hasEmergency: true, source: "SEED" },
+  { id: "seed-lko-sgpgi", name: "SGPGI Apex Trauma Centre", city: "Lucknow", state: "Uttar Pradesh", corridor: "NH-30 / Raebareli Road", lat: 26.7438, lng: 80.9462, phone: "0522-2494000", traumaLevel: "LEVEL_1", isPmRahatReady: true, hasEmergency: true, source: "SEED" },
   { id: "seed-chn-gggh", name: "Rajiv Gandhi Govt General Hospital (RGGGH)", city: "Chennai", state: "Tamil Nadu", corridor: "NH-48 / Chennai", lat: 13.0818, lng: 80.2768, phone: "044-25305000", traumaLevel: "LEVEL_1", isPmRahatReady: true, hasEmergency: true, source: "SEED" },
   { id: "seed-chn-stanley", name: "Govt Stanley Medical College Hospital", city: "Chennai", state: "Tamil Nadu", corridor: "NH-16 / Chennai", lat: 13.1066, lng: 80.2869, phone: "044-25281351", traumaLevel: "LEVEL_1", isPmRahatReady: true, hasEmergency: true, source: "SEED" },
   { id: "seed-chn-royapettah", name: "Govt Royapettah Hospital", city: "Chennai", state: "Tamil Nadu", corridor: "Chennai / Adyar", lat: 13.0558, lng: 80.2654, phone: "044-28483051", traumaLevel: "LEVEL_2", isPmRahatReady: true, hasEmergency: true, source: "SEED" },

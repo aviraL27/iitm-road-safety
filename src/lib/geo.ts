@@ -99,14 +99,155 @@ interface OverpassElement {
 }
 
 /**
- * Fetch nearby hospitals & trauma centers live from OpenStreetMap Overpass API.
- * Ranks emergency/trauma-capable facilities ahead of tiny unverified clinics.
+ * Format driving ETA cleanly (never show "347m" — show "5h 47m").
+ */
+export function formatEta(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+/**
+ * Primary fast live hospital search using Nominatim structured amenity=hospital
+ * with a tight bounding box around the user's exact GPS coordinates.
+ */
+export async function fetchNominatimHospitals(
+  lat: number,
+  lng: number,
+  radiusKm = 12
+): Promise<HospitalCandidate[]> {
+  const latDelta = radiusKm / 111;
+  const lngDelta = radiusKm / Math.max(25, 111 * Math.cos((lat * Math.PI) / 180));
+  const viewbox = [
+    (lng - lngDelta).toFixed(4), // left (min lon)
+    (lat + latDelta).toFixed(4), // top (max lat)
+    (lng + lngDelta).toFixed(4), // right (max lon)
+    (lat - latDelta).toFixed(4), // bottom (min lat)
+  ].join(",");
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?amenity=hospital&format=json&limit=20&bounded=1&viewbox=${viewbox}&extratags=1&addressdetails=1`;
+    const res = await fetchWithTimeout(
+      url,
+      {
+        headers: {
+          "User-Agent": "RahSaathi-RoadSafetyHackathon/1.0",
+        },
+      },
+      6000
+    );
+    if (!res.ok) return [];
+
+    const rows = (await res.json()) as Array<{
+      place_id: number;
+      name?: string;
+      display_name?: string;
+      lat: string;
+      lon: string;
+      address?: Record<string, string>;
+      extratags?: Record<string, string>;
+    }>;
+
+    const candidates: HospitalCandidate[] = [];
+    const seen = new Set<string>();
+
+    for (const r of rows) {
+      const name =
+        r.name?.trim() || r.display_name?.split(",")[0]?.trim() || "";
+      const hLat = Number(r.lat);
+      const hLng = Number(r.lon);
+      if (!name || !Number.isFinite(hLat) || !Number.isFinite(hLng)) continue;
+
+      const key = name.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const lower = name.toLowerCase();
+      // Never route a road-crash trauma victim to non-trauma specialty clinics
+      if (
+        /\b(eye|dental|teeth|skin|derma|fertility|ivf|maternity|gynae|gyne|ent\b|ayurved|homeo|homeopath|veterinary|pet\b|animal|rehab|de-?addiction|mental|psychiat|cosmetic|hair)\b/.test(
+          lower
+        )
+      ) {
+        continue;
+      }
+
+      const extra = r.extratags ?? {};
+      const isTrauma =
+        extra.healthcare === "trauma_centre" ||
+        lower.includes("trauma") ||
+        lower.includes("medical college") ||
+        lower.includes("aiims") ||
+        lower.includes("kgmu") ||
+        lower.includes("sgpgi") ||
+        lower.includes("rml") ||
+        lower.includes("general hospital") ||
+        lower.includes("district hospital") ||
+        lower.includes("civil hospital");
+
+      const distanceKm = Number(haversineKm(lat, lng, hLat, hLng).toFixed(1));
+      if (distanceKm > radiusKm * 1.5) continue;
+
+      const traumaLevel = isTrauma
+        ? "LEVEL_1"
+        : extra.emergency === "yes"
+          ? "EMERGENCY"
+          : "GENERAL";
+
+      candidates.push({
+        id: `nom-${r.place_id}`,
+        name,
+        city: r.address?.city || r.address?.town || r.address?.state_district || "",
+        state: r.address?.state || "",
+        corridor: r.address?.road || r.address?.suburb || null,
+        lat: hLat,
+        lng: hLng,
+        phone: extra.phone || extra["contact:phone"] || null,
+        traumaLevel,
+        isPmRahatReady:
+          isTrauma ||
+          lower.includes("govt") ||
+          lower.includes("government") ||
+          lower.includes("district") ||
+          lower.includes("civil") ||
+          lower.includes("medical"),
+        hasEmergency: true,
+        source: "OSM_LIVE",
+        distanceKm,
+        etaMinutes: null,
+        routeGeoJson: null,
+        confidenceNote:
+          isTrauma || extra.emergency === "yes"
+            ? "Emergency / major hospital on OpenStreetMap"
+            : "Nearby hospital on OSM — call ahead to confirm trauma ER",
+      });
+    }
+
+    candidates.sort((a, b) => {
+      const capScore = (h: HospitalCandidate) =>
+        h.traumaLevel === "LEVEL_1" ? 0 : h.traumaLevel === "EMERGENCY" ? 2.5 : 4.5;
+      return capScore(a) + a.distanceKm - (capScore(b) + b.distanceKm);
+    });
+
+    return candidates.slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Fetch nearby hospitals & trauma centers live from OpenStreetMap.
+ * Tries Nominatim structured viewbox first (fast & reliable), then Overpass API.
  */
 export async function fetchLiveOsmHospitals(
   lat: number,
   lng: number,
   radiusMeters = 12000
 ): Promise<HospitalCandidate[]> {
+  const fromNominatim = await fetchNominatimHospitals(lat, lng, radiusMeters / 1000);
+  if (fromNominatim.length > 0) return fromNominatim;
+
   const query = `
 [out:json][timeout:6];
 (

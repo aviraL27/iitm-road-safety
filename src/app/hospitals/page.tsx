@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { ArrowUpRight, Phone } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRescue } from "@/components/RescueContext";
-import { buildGoogleMapsDirUrl } from "@/lib/geo";
+import { buildGoogleMapsDirUrl, formatEta } from "@/lib/geo";
 
 const HospitalMap = dynamic(() => import("@/components/HospitalMap"), {
   ssr: false,
@@ -95,7 +95,9 @@ export default function HospitalsPage() {
                   </div>
                   <div className="num-tab shrink-0 text-right">
                     <p className="text-[18px] font-bold leading-none text-[#111110]">
-                      {h.etaMinutes ? `${h.etaMinutes}m` : `${h.distanceKm} km`}
+                      {h.etaMinutes
+                        ? formatEta(h.etaMinutes)
+                        : `${h.distanceKm} km`}
                     </p>
                     {h.etaMinutes && (
                       <p className="mt-1 text-[11px] text-[#6A6760]">
