@@ -117,7 +117,7 @@ export default function HospitalMap({
   return (
     <div
       ref={containerRef}
-      className="h-[220px] w-full overflow-hidden rounded-2xl border border-[#E3DFD7]"
+      className="h-[220px] w-full overflow-hidden border border-[#111110]"
       aria-label="Nearby trauma hospitals map"
     />
   );

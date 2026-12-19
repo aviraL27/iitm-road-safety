@@ -1,24 +1,36 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_Devanagari } from "next/font/google";
+import {
+  Instrument_Sans,
+  IBM_Plex_Mono,
+  Noto_Sans_Devanagari,
+} from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
+const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-mono-tech",
   display: "swap",
 });
 
 const devanagari = Noto_Sans_Devanagari({
   subsets: ["devanagari"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-devanagari",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Rah-Saathi — Road Crash Rescue & PM-RAHAT Helper",
+  title: "Rah-Saathi — Road Crash Rescue",
   description:
-    "Voice-first emergency road crash assistant for Indian roads. Instant first aid, trauma-capable hospital routing, PM-RAHAT cashless care (₹1.5L) & Rah-Veer helper shield (₹25k).",
+    "Voice-first road crash rescue assistant for India. Step-by-step first aid, trauma hospital routing, PM-RAHAT cashless care (₹1.5L) & Rah-Veer legal shield (₹25k).",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
@@ -35,7 +47,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#FAF9F6",
+  themeColor: "#F6F5F0",
 };
 
 export default function RootLayout({
@@ -44,8 +56,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${devanagari.variable}`}>
-      <body className="min-h-dvh bg-[#F3F1EC] text-[#141413] antialiased selection:bg-[#DC2626] selection:text-white">
+    <html
+      lang="en"
+      className={`${instrumentSans.variable} ${ibmPlexMono.variable} ${devanagari.variable}`}
+    >
+      <body className="min-h-dvh bg-[#ECEAE2] text-[#111110] antialiased selection:bg-[#C8281E] selection:text-white">
         {children}
       </body>
     </html>
