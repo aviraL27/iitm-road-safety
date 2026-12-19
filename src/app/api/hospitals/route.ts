@@ -9,8 +9,10 @@ import { prisma } from "@/lib/prisma";
 import type { HospitalCandidate } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
-  const lat = Number(req.nextUrl.searchParams.get("lat"));
-  const lng = Number(req.nextUrl.searchParams.get("lng"));
+  const rawLat = req.nextUrl.searchParams.get("lat");
+  const rawLng = req.nextUrl.searchParams.get("lng");
+  const lat = rawLat !== null && rawLat !== "" ? Number(rawLat) : NaN;
+  const lng = rawLng !== null && rawLng !== "" ? Number(rawLng) : NaN;
 
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
     return NextResponse.json(
