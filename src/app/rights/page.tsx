@@ -1,14 +1,27 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Copy, Printer, Share2 } from "lucide-react";
+import { Check, Copy, Printer, Share2, Volume2, VolumeX } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRescue } from "@/components/RescueContext";
 import { POLICY_DOCS } from "@/lib/offlineData";
 
 export default function RightsPage() {
-  const { lang, coords, activeHospital, ensureDefaultResult } = useRescue();
+  const {
+    lang,
+    coords,
+    activeHospital,
+    ensureDefaultResult,
+    speaking,
+    speakText,
+    stopSpeaking,
+  } = useRescue();
   const [copiedBrief, setCopiedBrief] = useState(false);
+
+  const refusalScript =
+    lang === "hi"
+      ? "यह सड़क हादसे का मरीज है। पीएम-राहत योजना के तहत बिना पहले पैसे लिए 24 से 48 घंटे तुरंत स्थिरीकरण इलाज अनिवार्य है, और ₹1.5 लाख तक कैशलेस कवर है। मैं राह-वीर (गुड सेमेरिटन) हूँ और मुझे क़ानूनी सुरक्षा प्राप्त है।"
+      : "This is a road crash victim. Under the PM-RAHAT scheme, mandatory emergency stabilization for 24 to 48 hours must be provided without upfront deposit, with up to ₹1.5 lakh cashless care. I am a protected Good Samaritan under the Rah-Veer scheme.";
 
   const data = ensureDefaultResult();
   const pmRahatDoc = POLICY_DOCS[0];
@@ -115,6 +128,42 @@ export default function RightsPage() {
               )
             )}
           </ul>
+        </div>
+
+        <div className="mt-4 bg-[#F9EED9] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A3D00]">
+              {lang === "hi"
+                ? "अस्पताल पैसे माँगे तो यह बोलें"
+                : "If hospital demands deposit"}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (speaking) {
+                  stopSpeaking();
+                } else {
+                  speakText(refusalScript, lang);
+                }
+              }}
+              className="no-print tap-press inline-flex h-9 items-center gap-1 border border-[#8A3D00]/40 bg-white px-2.5 text-[11px] font-bold text-[#8A3D00]"
+            >
+              {speaking ? (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" />
+                  {lang === "hi" ? "रोकें" : "Stop"}
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5" />
+                  {lang === "hi" ? "सुनें" : "Speak"}
+                </>
+              )}
+            </button>
+          </div>
+          <p className="mt-2 text-[13px] font-medium leading-relaxed text-[#5C2900]">
+            “{refusalScript}”
+          </p>
         </div>
 
         <div className="mt-4 pb-4">
