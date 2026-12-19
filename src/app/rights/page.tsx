@@ -1,18 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, Copy, Printer, Share2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useRescue } from "@/components/RescueContext";
 import { POLICY_DOCS } from "@/lib/offlineData";
 
 export default function RightsPage() {
-  const { lang, ensureDefaultResult } = useRescue();
+  const { lang, coords, activeHospital, ensureDefaultResult } = useRescue();
   const [copiedBrief, setCopiedBrief] = useState(false);
 
   const data = ensureDefaultResult();
   const pmRahatDoc = POLICY_DOCS[0];
   const rahVeerDoc = POLICY_DOCS[1];
+
+  const whatsappHref = useMemo(() => {
+    const gpsLink =
+      coords && typeof coords.lat === "number"
+        ? `https://maps.google.com/?q=${coords.lat.toFixed(5)},${coords.lng.toFixed(5)}`
+        : "";
+    const msg = [
+      "*RAH-SAATHI — ROAD CRASH ALERT*",
+      data.erBrief,
+      gpsLink ? `Location pin: ${gpsLink}` : "",
+      activeHospital ? `Target ER: ${activeHospital.name}` : "",
+      `Receipt Ref: #${data.receiptCode ?? "PENDING"}`,
+      "Rights: PM-RAHAT provides up to Rs 1,50,000 cashless care (7 days) with mandatory 24-48h stabilization without deposit. Helper protected under Rah-Veer (Good Samaritan).",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }, [data, coords, activeHospital]);
 
   const handleCopyBrief = async () => {
     try {
@@ -53,6 +71,27 @@ export default function RightsPage() {
               )
             )}
           </ul>
+
+          {/* 1-Tap Share & Print Actions */}
+          <div className="no-print mt-4 grid grid-cols-2 gap-2 border-t border-[#D8D4C8] pt-3">
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noreferrer"
+              className="tap-press flex h-11 items-center justify-center gap-1.5 bg-[#0B6B62] text-[13px] font-bold text-white"
+            >
+              <Share2 className="h-4 w-4" />
+              {lang === "hi" ? "WhatsApp भेजें" : "Share WhatsApp"}
+            </a>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="tap-press flex h-11 items-center justify-center gap-1.5 border border-[#111110] bg-white text-[13px] font-bold text-[#111110]"
+            >
+              <Printer className="h-4 w-4" />
+              {lang === "hi" ? "प्रिंट / PDF" : "Print pass"}
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 border-y border-[#D8D4C8] py-4">
@@ -86,7 +125,7 @@ export default function RightsPage() {
             <button
               type="button"
               onClick={handleCopyBrief}
-              className="tap-press inline-flex h-9 items-center gap-1 text-[12px] font-bold text-[#111110]"
+              className="no-print tap-press inline-flex h-9 items-center gap-1 text-[12px] font-bold text-[#111110]"
             >
               {copiedBrief ? (
                 <>
