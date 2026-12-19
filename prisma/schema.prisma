@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Hospital {
+  id            String   @id @default(cuid())
+  name          String
+  city          String
+  state         String
+  corridor      String?
+  lat           Float
+  lng           Float
+  phone         String?
+  traumaLevel   String   @default("EMERGENCY") // LEVEL_1 | LEVEL_2 | EMERGENCY | GENERAL
+  isPmRahatReady Boolean @default(true)
+  hasEmergency  Boolean  @default(true)
+  source        String   @default("SEED") // SEED | OSM
+  createdAt     DateTime @default(now())
+
+  incidents     Incident[]
+
+  @@map("hospitals")
+}
+
+model FirstAidRule {
+  id          String   @id @default(cuid())
+  code        String   @unique // e.g., SCENE_SAFE, BLEEDING, HELMET_ON
+  category    String   // DANGER | BLEEDING | UNCONSCIOUS | HELMET | BREATHING | TRAPPED | FRACTURE | SHOCK
+  priority    Int      @default(1)
+  iconKey     String   // Lucide icon mapping key
+  titleEn     String
+  titleHi     String
+  stepEn      String
+  stepHi      String
+  warningEn   String?
+  warningHi   String?
+  audioPathEn String?
+  audioPathHi String?
+  verifiedBy  String   @default("Indian Red Cross / First Aid Manual baseline")
+
+  @@map("first_aid_rules")
+}
+
+model PolicyDoc {
+  id          String   @id @default(cuid())
+  code        String   @unique // PM_RAHAT | RAH_VEER | NHAI_1033
+  titleEn     String
+  titleHi     String
+  headlineEn  String
+  headlineHi  String
+  summaryEn   String
+  summaryHi   String
+  bulletJson  String   // JSON string array of key rights/rules
+  sourceRef   String
+  updatedAt   DateTime @updatedAt
+
+  @@map("policy_docs")
+}
+
+model Incident {
+  id               String   @id @default(cuid())
+  createdAt        DateTime @default(now())
+  mode             String   @default("ONLINE_AI") // ONLINE_AI | OFFLINE_FALLBACK
+  language         String   @default("hi")        // hi | en
+  rawTranscript    String?
+  lat              Float?
+  lng              Float?
+  locationLabel    String?
+  highwayRef       String?
+  isNationalHwy    Boolean  @default(false)
+  recommendedCall  String   @default("108")       // 1033 | 108 | 112
+  injuryTagsJson   String   // JSON array e.g. ["BLEEDING","HELMET_ON"]
+  triageSummaryEn  String?
+  triageSummaryHi  String?
+  erBrief          String?
+  selectedHospId   String?
+  selectedHospName String?
+  selectedHosp     Hospital? @relation(fields: [selectedHospId], references: [id], onDelete: SetNull)
+  receipt          RahVeerReceipt?
+
+  @@map("incidents")
+}
+
+model RahVeerReceipt {
+  id             String   @id @default(cuid())
+  receiptCode    String   @unique
+  incidentId     String   @unique
+  incident       Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  helperPhone    String?
+  hospitalName   String
+  createdAt      DateTime @default(now())
+  pmRahatNotice  String
+  rahVeerStatus  String   @default("ELIGIBLE_PENDING_HOSPITAL_VERIFY")
+
+  @@map("rah_veer_receipts")
+}

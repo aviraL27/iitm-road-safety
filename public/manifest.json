@@ -1,0 +1,18 @@
+{
+  "name": "Rah-Saathi — Road Crash Rescue Helper",
+  "short_name": "Rah-Saathi",
+  "description": "Voice-first road crash rescue assistant with offline first-aid, trauma hospital routing, PM-RAHAT cashless care & Rah-Veer helper shield.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#D92D20",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
