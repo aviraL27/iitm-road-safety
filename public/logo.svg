@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" fill="none">
+  <!-- App Mark -->
+  <g transform="translate(0, 8) scale(0.625)">
+    <rect width="128" height="128" rx="22" fill="#C8281E"/>
+    <rect x="54" y="20" width="20" height="52" rx="3" fill="#FAF9F6"/>
+    <rect x="38" y="36" width="52" height="20" rx="3" fill="#FAF9F6"/>
+    <path d="M26 108L48 80H56L40 108H26Z" fill="#FAF9F6"/>
+    <path d="M102 108L80 80H72L88 108H102Z" fill="#FAF9F6"/>
+    <rect x="61" y="83" width="6" height="9" rx="1" fill="#FAF9F6"/>
+    <rect x="61" y="98" width="6" height="10" rx="1" fill="#FAF9F6"/>
+  </g>
+  <!-- Wordmark -->
+  <text x="102" y="54" fill="#111110" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="40" font-weight="800" letter-spacing="-1.2">Rah-Saathi</text>
+  <text x="104" y="76" fill="#0B6B62" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.6">ROAD CRASH RESCUE · PM-RAHAT · RAH-VEER</text>
+</svg>

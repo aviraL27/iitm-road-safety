@@ -57,7 +57,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ArrowLeft className="h-5 w-5" strokeWidth={2.2} />
             </Link>
           ) : (
-            <span className="inline-block h-3.5 w-3.5 bg-[#C8281E]" aria-hidden />
+            <img
+              src="/icon.svg"
+              alt="Rah-Saathi logo"
+              width={26}
+              height={26}
+              className="h-[26px] w-[26px] shrink-0"
+            />
           )}
           <Link
             href="/"

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.svg" alt="Rah-Saathi Logo" width="380" />
+</p>
+
 # Rah-Saathi — Voice-First Road Crash Rescue & PM-RAHAT Helper
 
 Built for the **IIT Madras Road Safety Innovation Challenge & Hackathon 2027**  
