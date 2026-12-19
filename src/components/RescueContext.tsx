@@ -54,6 +54,8 @@ interface RescueContextValue {
   speakText: (text: string, targetLang?: Lang) => void;
   stopSpeaking: () => void;
   smsHref: string;
+  incidentStartedAt: number | null;
+  goldenSecondsLeft: number | null;
   runRescue: (opts?: {
     overrideTranscript?: string;
     overrideTags?: InjuryCode[];
@@ -80,6 +82,8 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
   const [selectedHospitalId, setSelectedHospitalId] = useState<string | null>(null);
   const [stepIdx, setStepIdx] = useState(0);
   const [speaking, setSpeaking] = useState(false);
+  const [incidentStartedAt, setIncidentStartedAt] = useState<number | null>(null);
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
   const hydratedRef = useRef(false);
 
   // Hydrate persisted state from sessionStorage so route refreshes keep context
@@ -99,6 +103,9 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
         if (saved.result) setResult(saved.result);
         if (saved.selectedHospitalId) setSelectedHospitalId(saved.selectedHospitalId);
         if (typeof saved.stepIdx === "number") setStepIdx(saved.stepIdx);
+        if (typeof saved.incidentStartedAt === "number") {
+          setIncidentStartedAt(saved.incidentStartedAt);
+        }
       }
     } catch {
       // Ignore corrupt sessionStorage
@@ -120,12 +127,26 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
           result,
           selectedHospitalId,
           stepIdx,
+          incidentStartedAt,
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [lang, demoOffline, coords, selectedTags, transcript, result, selectedHospitalId, stepIdx]);
+  }, [lang, demoOffline, coords, selectedTags, transcript, result, selectedHospitalId, stepIdx, incidentStartedAt]);
+
+  // 1-second tick for the 60-minute Golden Hour countdown
+  useEffect(() => {
+    if (!incidentStartedAt) return;
+    const id = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [incidentStartedAt]);
+
+  const goldenSecondsLeft = useMemo(() => {
+    if (!incidentStartedAt) return null;
+    const elapsed = Math.floor((nowTick - incidentStartedAt) / 1000);
+    return Math.max(0, 3600 - elapsed);
+  }, [incidentStartedAt, nowTick]);
 
   // Connectivity listeners + production-only SW registration (prevents dev ChunkLoadError!)
   useEffect(() => {
@@ -294,6 +315,8 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
         setResult(data);
         setSelectedHospitalId(data.hospitals[0]?.id ?? null);
         setStepIdx(0);
+        setIncidentStartedAt(Date.now());
+        setNowTick(Date.now());
         return data;
       };
 
@@ -344,6 +367,7 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
     stopSpeaking();
     setResult(null);
     setStepIdx(0);
+    setIncidentStartedAt(null);
   }, [stopSpeaking]);
 
   const toggleQuickTag = useCallback((code: InjuryCode) => {
@@ -401,6 +425,8 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
         speakText,
         stopSpeaking,
         smsHref,
+        incidentStartedAt,
+        goldenSecondsLeft,
         runRescue,
         ensureDefaultResult,
       }}

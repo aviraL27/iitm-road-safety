@@ -15,9 +15,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     result,
     smsHref,
     stopSpeaking,
+    goldenSecondsLeft,
   } = useRescue();
 
   const isHome = pathname === "/";
+
+  const formattedGolden =
+    goldenSecondsLeft !== null
+      ? `${String(Math.floor(goldenSecondsLeft / 60)).padStart(2, "0")}:${String(
+          goldenSecondsLeft % 60
+        ).padStart(2, "0")}`
+      : null;
+  const goldenUrgency =
+    goldenSecondsLeft !== null && goldenSecondsLeft <= 600
+      ? "critical"
+      : goldenSecondsLeft !== null && goldenSecondsLeft <= 1200
+        ? "warn"
+        : "normal";
 
   const navItems = [
     { href: "/aid", labelHi: "उपचार", labelEn: "First Aid" },
@@ -86,28 +100,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Secondary Route Navigation (shown on /aid, /hospitals, /rights) */}
       {!isHome && (
-        <nav
-          className="grid grid-cols-3 border-b border-[#D8D4C8] bg-[#F6F5F0]"
-          aria-label="Rescue sections"
-        >
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={stopSpeaking}
-                className={`tap-press -mb-px flex h-12 items-center justify-center border-b-2 text-[13px] font-bold ${
-                  active
-                    ? "border-[#111110] text-[#111110]"
-                    : "border-transparent text-[#6A6760] hover:text-[#111110]"
-                }`}
-              >
-                {lang === "hi" ? item.labelHi : item.labelEn}
-              </Link>
-            );
-          })}
-        </nav>
+        <>
+          {formattedGolden && (
+            <div
+              className={`flex items-center justify-between border-b border-[#D8D4C8] px-4 py-1.5 text-[11px] font-semibold ${
+                goldenUrgency === "critical"
+                  ? "bg-[#C8281E] text-white"
+                  : goldenUrgency === "warn"
+                    ? "bg-[#F9EED9] text-[#8A3D00]"
+                    : "bg-[#111110] text-white"
+              }`}
+              role="timer"
+              aria-live="off"
+            >
+              <span className="uppercase tracking-[0.08em]">
+                {lang === "hi"
+                  ? "गोल्डन आवर (60 मिनट)"
+                  : "Golden Hour window"}
+              </span>
+              <span className="num-tab font-mono text-[13px] font-bold tracking-wider">
+                {formattedGolden}
+              </span>
+            </div>
+          )}
+
+          <nav
+            className="grid grid-cols-3 border-b border-[#D8D4C8] bg-[#F6F5F0]"
+            aria-label="Rescue sections"
+          >
+            {navItems.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={stopSpeaking}
+                  className={`tap-press -mb-px flex h-12 items-center justify-center border-b-2 text-[13px] font-bold ${
+                    active
+                      ? "border-[#111110] text-[#111110]"
+                      : "border-transparent text-[#6A6760] hover:text-[#111110]"
+                  }`}
+                >
+                  {lang === "hi" ? item.labelHi : item.labelEn}
+                </Link>
+              );
+            })}
+          </nav>
+        </>
       )}
 
       {/* Main Content */}
