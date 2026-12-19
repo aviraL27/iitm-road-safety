@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowUpRight, Phone } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -26,6 +27,28 @@ export default function HospitalsPage() {
   } = useRescue();
 
   const data = ensureDefaultResult();
+  const [slaStartedAt, setSlaStartedAt] = useState<number | null>(null);
+  const [slaLeft, setSlaLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!slaStartedAt) {
+      setSlaLeft(null);
+      return;
+    }
+    const tick = () => {
+      const elapsed = Math.floor((Date.now() - slaStartedAt) / 1000);
+      setSlaLeft(Math.max(0, 600 - elapsed));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [slaStartedAt]);
+
+  const formatSla = (secs: number) =>
+    `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(
+      secs % 60
+    ).padStart(2, "0")}`;
+
   const activeHospital =
     data.hospitals.find((h) => h.id === selectedHospitalId) ??
     data.hospitals[0] ??
@@ -44,6 +67,52 @@ export default function HospitalsPage() {
           <span className="font-mono text-[11px] font-medium text-[#6A6760]">
             {data.hospitals.length} listed
           </span>
+        </div>
+
+        {/* NHAI 10-Min / 10-Km Ambulance SLA Tracker */}
+        <div className="mb-3 border border-[#D8D4C8] bg-white px-3.5 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6A6760]">
+                NHAI 1033 Mandate
+              </p>
+              <p className="mt-0.5 text-[12px] font-semibold text-[#111110]">
+                {slaLeft === null
+                  ? lang === "hi"
+                    ? "10 मिनट / 10 किमी एम्बुलेंस नियम (₹10,000 जुर्माना)"
+                    : "10-min / 10-km ambulance SLA (₹10k delay penalty)"
+                  : slaLeft === 0
+                    ? lang === "hi"
+                      ? "10 मिनट पार — अब 112 या दोबारा 1033 पर कॉल करें"
+                      : "SLA breached — escalate to 112 / re-dial 1033"
+                    : lang === "hi"
+                      ? "एम्बुलेंस समय-सीमा जारी है"
+                      : "Tracking 1033 arrival window"}
+              </p>
+            </div>
+            {slaLeft === null ? (
+              <button
+                type="button"
+                onClick={() => setSlaStartedAt(Date.now())}
+                className="tap-press shrink-0 border border-[#111110] bg-[#111110] px-3 py-2 text-[11px] font-bold text-white"
+              >
+                {lang === "hi" ? "1033 कॉल किया" : "Called 1033"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSlaStartedAt(null)}
+                className={`num-tab shrink-0 px-2.5 py-1.5 font-mono text-[14px] font-bold ${
+                  slaLeft === 0
+                    ? "bg-[#C8281E] text-white"
+                    : "bg-[#F9EED9] text-[#8A3D00]"
+                }`}
+                title="Tap to reset timer"
+              >
+                {formatSla(slaLeft)}
+              </button>
+            )}
+          </div>
         </div>
 
         {!isOffline ? (
