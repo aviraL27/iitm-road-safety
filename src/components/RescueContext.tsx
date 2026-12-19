@@ -19,6 +19,7 @@ import {
   buildSmsHref,
   generateReceiptCode,
 } from "@/lib/agents/rightsAgent";
+import type { UiLang } from "@/lib/i18n";
 import type {
   HospitalCandidate,
   InjuryCode,
@@ -31,6 +32,8 @@ const STORAGE_KEY = "rah-saathi-state-v1";
 interface RescueContextValue {
   lang: Lang;
   setLang: React.Dispatch<React.SetStateAction<Lang>>;
+  uiLang: UiLang;
+  cycleUiLang: () => void;
   isOffline: boolean;
   demoOffline: boolean;
   setDemoOffline: React.Dispatch<React.SetStateAction<boolean>>;
@@ -68,6 +71,15 @@ const RescueContext = createContext<RescueContextValue | null>(null);
 
 export function RescueProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Lang>("hi");
+  const [uiLang, setUiLang] = useState<UiLang>("hi");
+  const cycleUiLang = useCallback(() => {
+    const order: UiLang[] = ["hi", "en", "or", "ta"];
+    setUiLang((prev) => {
+      const next = order[(order.indexOf(prev) + 1) % order.length];
+      setLang(next === "hi" ? "hi" : "en");
+      return next;
+    });
+  }, []);
   const [isOnlineReal, setIsOnlineReal] = useState(true);
   const [demoOffline, setDemoOffline] = useState(false);
   const isOffline = !isOnlineReal || demoOffline;
@@ -402,6 +414,8 @@ export function RescueProvider({ children }: { children: React.ReactNode }) {
       value={{
         lang,
         setLang,
+        uiLang,
+        cycleUiLang,
         isOffline,
         demoOffline,
         setDemoOffline,

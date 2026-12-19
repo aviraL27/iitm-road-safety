@@ -9,6 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { IconBadge } from "@/components/IconBadge";
 import { useRescue } from "@/components/RescueContext";
 import { DEMO_SCENARIOS, QUICK_INJURY_BUTTONS } from "@/lib/offlineData";
+import { UI_COPY } from "@/lib/i18n";
 import type { DemoScenario } from "@/lib/types";
 
 interface SpeechRecognitionLike {
@@ -35,6 +36,7 @@ export default function HomePage() {
   const router = useRouter();
   const {
     lang,
+    uiLang,
     isOffline,
     coords,
     setCoords,
@@ -51,6 +53,7 @@ export default function HomePage() {
 
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const copy = UI_COPY[uiLang];
 
   const goToAid = async (opts?: {
     overrideTranscript?: string;
@@ -83,7 +86,7 @@ export default function HomePage() {
     }
 
     const rec = new Ctor();
-    rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    rec.lang = copy.speechLocale;
     rec.interimResults = true;
     rec.continuous = false;
 
@@ -130,7 +133,7 @@ export default function HomePage() {
         <div className="border-b border-[#D8D4C8] pb-4 pt-5">
           <div className="flex items-baseline justify-between gap-2">
             <h1 className="text-[28px] font-bold leading-[1.08] tracking-[-0.03em] text-[#111110]">
-              {lang === "hi" ? "सड़क हादसे में मदद" : "Road crash help"}
+              {copy.heading}
             </h1>
             <span className="num-tab shrink-0 font-mono text-[11px] font-medium text-[#6A6760]">
               {gpsStatus === "ready" && coords ? (
@@ -149,9 +152,7 @@ export default function HomePage() {
             </span>
           </div>
           <p className="mt-1.5 text-[14px] leading-snug text-[#4A4843]">
-            {lang === "hi"
-              ? "सीधे बोलें या नीचे विकल्प चुनें। लॉगिन या टाइपिंग की ज़रूरत नहीं।"
-              : "Speak naturally or tap what you see. No login, no typing."}
+            {copy.subheading}
           </p>
         </div>
 
@@ -176,26 +177,14 @@ export default function HomePage() {
                   ? lang === "hi"
                     ? "योजना बन रही है…"
                     : "Preparing steps…"
-                  : listening
-                    ? lang === "hi"
-                      ? "सुन रहे हैं… दबाकर रोकें"
-                      : "Listening… tap to stop"
-                    : isOffline
-                      ? lang === "hi"
-                        ? "ऑफ़लाइन उपचार खोलें"
-                        : "Start offline aid"
-                      : lang === "hi"
-                        ? "बोलने के लिए दबाएं"
-                        : "Tap and speak"}
+                    : listening
+                      ? copy.listening
+                      : isOffline
+                        ? copy.offlineStart
+                        : copy.tapSpeak}
               </span>
               <span className="mt-1 block text-[12px] font-medium text-white/85">
-                {isOffline
-                  ? lang === "hi"
-                    ? "बिना इंटरनेट के सत्यापित नियम"
-                    : "Verified steps without internet"
-                  : lang === "hi"
-                    ? "हिंदी · हिंग्लिश · अंग्रेज़ी"
-                    : "Hindi · Hinglish · English"}
+                {isOffline ? copy.offlineSub : copy.speakSub}
               </span>
             </div>
             <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-white/30 bg-white/10">
@@ -217,7 +206,7 @@ export default function HomePage() {
         {/* Ruled Injury Selector */}
         <section className="border-t border-[#D8D4C8] pt-3">
           <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6A6760]">
-            {lang === "hi" ? "या स्थिति चुनें (बिना बोले)" : "Or select condition"}
+            {copy.orCondition}
           </p>
 
           <div className="divide-y divide-[#D8D4C8] border-b border-[#D8D4C8]">
@@ -283,9 +272,7 @@ export default function HomePage() {
                 ? lang === "hi"
                   ? "लोड हो रहा है…"
                   : "Loading…"
-                : lang === "hi"
-                  ? "उपचार और अस्पताल दिखाएं"
-                  : "Show first aid & hospital"}
+                : copy.showPlan}
             </span>
             <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
           </button>
@@ -305,7 +292,7 @@ export default function HomePage() {
               ₹1.5L
             </p>
             <p className="mt-1 text-[12px] text-[#4A4843]">
-              {lang === "hi" ? "कैशलेस इलाज (7 दिन)" : "Cashless care (7 days)"}
+              {copy.cashlessSub}
             </p>
           </button>
           <button
@@ -320,7 +307,7 @@ export default function HomePage() {
               ₹25,000
             </p>
             <p className="mt-1 text-[12px] text-[#4A4843]">
-              {lang === "hi" ? "इनाम + क़ानूनी सुरक्षा" : "Reward + legal shield"}
+              {copy.rewardSub}
             </p>
           </button>
         </section>

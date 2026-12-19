@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, MessageSquare, Phone } from "lucide-react";
 import { useRescue } from "./RescueContext";
+import { UI_COPY, UI_LANG_LABEL } from "@/lib/i18n";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
     lang,
-    setLang,
+    uiLang,
+    cycleUiLang,
     isOffline,
     setDemoOffline,
     result,
@@ -17,6 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     stopSpeaking,
     goldenSecondsLeft,
   } = useRescue();
+  const copy = UI_COPY[uiLang];
 
   const isHome = pathname === "/";
 
@@ -78,22 +81,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             />
             <span className={isOffline ? "text-[#8A3D00]" : "text-[#0B6B62]"}>
-              {isOffline
-                ? lang === "hi"
-                  ? "ऑफ़लाइन"
-                  : "Offline"
-                : lang === "hi"
-                  ? "ऑनलाइन"
-                  : "Online"}
+              {isOffline ? copy.offline : copy.online}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setLang((l) => (l === "hi" ? "en" : "hi"))}
+            onClick={cycleUiLang}
             className="tap-press h-11 border-l border-[#D8D4C8] pl-4 font-bold tracking-wide text-[#111110]"
+            title="Switch language: Hindi / English / Odia / Tamil"
           >
-            {lang === "hi" ? "EN" : "हिं"}
+            {UI_LANG_LABEL[uiLang]}
           </button>
         </div>
       </header>
@@ -159,17 +157,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             [
               {
                 num: "1033",
-                label: lang === "hi" ? "हाईवे" : "NH",
+                label: copy.nhLabel,
                 highlight: result?.recommendedCall === "1033",
               },
               {
                 num: "108",
-                label: lang === "hi" ? "एम्बुलेंस" : "Ambulance",
+                label: copy.ambLabel,
                 highlight: !result || result.recommendedCall === "108",
               },
               {
                 num: "112",
-                label: lang === "hi" ? "पुलिस" : "ERSS",
+                label: copy.erssLabel,
                 highlight: result?.recommendedCall === "112",
               },
             ] as const
@@ -206,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               SMS
             </span>
             <span className="mt-1 text-[10px] font-semibold text-white/80">
-              {lang === "hi" ? "GPS भेजें" : "Send GPS"}
+              {copy.smsLabel}
             </span>
           </a>
         </div>
