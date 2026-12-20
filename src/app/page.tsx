@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -12,24 +12,17 @@ import { DEMO_SCENARIOS, QUICK_INJURY_BUTTONS } from "@/lib/offlineData";
 import { UI_COPY } from "@/lib/i18n";
 import type { DemoScenario } from "@/lib/types";
 
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-}
-
-function getSpeechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+function pickRecorderMimeType(): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  for (const t of [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg;codecs=opus",
+  ]) {
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return "";
 }
 
 export default function HomePage() {
@@ -52,8 +45,38 @@ export default function HomePage() {
   } = useRescue();
 
   const [listening, setListening] = useState(false);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
   const copy = UI_COPY[uiLang];
+
+  // Live recording timer + auto-stop after 25s so clips stay small & fast
+  useEffect(() => {
+    if (!listening) {
+      setRecSeconds(0);
+      return;
+    }
+    const id = setInterval(() => {
+      setRecSeconds((s) => {
+        if (s + 1 >= 25) {
+          recorderRef.current?.stop();
+        }
+        return s + 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [listening]);
+
+  // Clean up mic stream on unmount
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+    };
+  }, []);
 
   const goToAid = async (opts?: {
     overrideTranscript?: string;
@@ -72,45 +95,150 @@ export default function HomePage() {
     router.push("/aid");
   };
 
-  const toggleVoice = () => {
+  const stopRecording = () => {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      recorderRef.current.stop();
+    }
+    setListening(false);
+  };
+
+  const toggleVoice = async () => {
+    setVoiceError(null);
+
     if (listening) {
-      recognitionRef.current?.stop();
-      setListening(false);
+      stopRecording();
       return;
     }
 
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor || isOffline) {
+    if (isOffline) {
       goToAid();
       return;
     }
 
-    const rec = new Ctor();
-    rec.lang = copy.speechLocale;
-    rec.interimResults = true;
-    rec.continuous = false;
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setVoiceError(
+        lang === "hi"
+          ? "इस ब्राउज़र में माइक उपलब्ध नहीं है — नीचे से स्थिति चुनें।"
+          : "Microphone recording is unavailable in this browser — tap icons below."
+      );
+      return;
+    }
 
-    let finalSpoken = "";
-    rec.onresult = (e) => {
-      let combined = "";
-      for (let i = 0; i < e.results.length; i++) {
-        combined += e.results[i][0].transcript + " ";
-      }
-      finalSpoken = combined.trim();
-      setTranscript(finalSpoken);
-    };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+
+      const mimeType = pickRecorderMimeType();
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      chunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+
+      recorder.onerror = () => {
+        setListening(false);
+        stream.getTracks().forEach((t) => t.stop());
+        setVoiceError(
+          lang === "hi"
+            ? "माइक रिकॉर्डिंग में त्रुटि — दोबारा कोशिश करें या नीचे से चुनें।"
+            : "Recording error — please try again or tap icons below."
+        );
+      };
+
+      recorder.onstop = async () => {
+        setListening(false);
+        stream.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+
+        const baseMime = (recorder.mimeType || mimeType || "audio/webm")
+          .split(";")[0]
+          .trim();
+        const ext = baseMime.includes("mp4")
+          ? "m4a"
+          : baseMime.includes("ogg")
+            ? "ogg"
+            : "webm";
+        const blob = new Blob(chunksRef.current, { type: baseMime });
+
+        if (blob.size < 1200) {
+          setVoiceError(
+            lang === "hi"
+              ? "आवाज़ बहुत छोटी थी — दबाकर 2–3 सेकंड बोलें और फिर रोकें।"
+              : "Recording too short — tap, speak for 2–3 seconds, then tap to stop."
+          );
+          return;
+        }
+
+        setTranscribing(true);
+        try {
+          const form = new FormData();
+          form.append("audio", blob, `crash.${ext}`);
+          form.append("lang", uiLang);
+
+          const res = await fetch("/api/transcribe", {
+            method: "POST",
+            body: form,
+          });
+          const payload = await res.json().catch(() => ({}));
+
+          if (!res.ok || !payload?.text) {
+            setVoiceError(
+              payload?.error ||
+                (lang === "hi"
+                  ? "आवाज़ समझ नहीं आई — दोबारा बोलें या नीचे विकल्प चुनें।"
+                  : "Could not transcribe audio — try again or tap icons below.")
+            );
+            return;
+          }
+
+          const spokenText = String(payload.text).trim();
+          setTranscript(spokenText);
+          await goToAid({ overrideTranscript: spokenText });
+        } catch {
+          setVoiceError(
+            lang === "hi"
+              ? "इंटरनेट धीमा है — नीचे चित्र विकल्प दबाएं।"
+              : "Network issue while transcribing — tap icons below."
+          );
+        } finally {
+          setTranscribing(false);
+        }
+      };
+
+      recorderRef.current = recorder;
+      setTranscript("");
+      setListening(true);
+      recorder.start();
+    } catch (err) {
       setListening(false);
-      if (finalSpoken.trim()) {
-        goToAid({ overrideTranscript: finalSpoken.trim() });
+      const name = err instanceof Error ? err.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        setVoiceError(
+          lang === "hi"
+            ? "माइक की अनुमति बंद है — ब्राउज़र सेटिंग में Microphone Allow करें।"
+            : "Microphone permission blocked — allow Microphone in your browser address bar."
+        );
+      } else if (name === "NotFoundError") {
+        setVoiceError(
+          lang === "hi"
+            ? "कोई माइक नहीं मिला — नीचे चित्र विकल्प चुनें।"
+            : "No microphone detected — tap the icons below."
+        );
+      } else {
+        setVoiceError(
+          lang === "hi"
+            ? "माइक शुरू नहीं हो सका — दोबारा दबाएं या नीचे विकल्प चुनें।"
+            : "Could not start microphone — try again or tap icons below."
+        );
       }
-    };
-
-    recognitionRef.current = rec;
-    setTranscript("");
-    setListening(true);
-    rec.start();
+    }
   };
 
   const runDemoScenario = (sc: DemoScenario) => {
@@ -161,7 +289,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={toggleVoice}
-            disabled={loading}
+            disabled={loading || transcribing}
             className={`tap-press flex w-full items-center justify-between px-5 py-5 text-left text-white ${
               listening
                 ? "bg-[#A61F17]"
@@ -173,18 +301,28 @@ export default function HomePage() {
           >
             <div>
               <span className="block text-[20px] font-bold leading-tight tracking-[-0.02em]">
-                {loading
+                {transcribing
                   ? lang === "hi"
-                    ? "योजना बन रही है…"
-                    : "Preparing steps…"
+                    ? "आवाज़ समझ रहे हैं…"
+                    : "Transcribing speech…"
+                  : loading
+                    ? lang === "hi"
+                      ? "योजना बन रही है…"
+                      : "Preparing steps…"
                     : listening
-                      ? copy.listening
+                      ? `${copy.listening} (${recSeconds}s)`
                       : isOffline
                         ? copy.offlineStart
                         : copy.tapSpeak}
               </span>
               <span className="mt-1 block text-[12px] font-medium text-white/85">
-                {isOffline ? copy.offlineSub : copy.speakSub}
+                {listening
+                  ? lang === "hi"
+                    ? "बोलकर पूरा करें फिर दबाएं"
+                    : "Speak clearly, then tap to stop"
+                  : isOffline
+                    ? copy.offlineSub
+                    : copy.speakSub}
               </span>
             </div>
             <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-white/30 bg-white/10">
@@ -195,6 +333,12 @@ export default function HomePage() {
               )}
             </div>
           </button>
+
+          {voiceError && (
+            <p className="mt-3 bg-[#F9EED9] px-3 py-2.5 text-[12px] font-semibold leading-snug text-[#8A3D00]">
+              {voiceError}
+            </p>
+          )}
 
           {transcript && (
             <p className="mt-3 border-l-2 border-[#111110] pl-3 text-[13px] leading-relaxed text-[#111110]">

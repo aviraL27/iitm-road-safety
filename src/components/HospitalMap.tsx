@@ -22,6 +22,12 @@ export default function HospitalMap({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const onSelectRef = useRef(onSelect);
+  const fittedKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
@@ -80,7 +86,7 @@ export default function HospitalMap({
       });
 
       const marker = L.marker([h.lat, h.lng], { icon: hospIcon }).addTo(group);
-      marker.on("click", () => onSelect(h));
+      marker.on("click", () => onSelectRef.current(h));
       marker.bindTooltip(h.name, { direction: "top", offset: [0, -12] });
 
       if (isActive) {
@@ -107,12 +113,20 @@ export default function HospitalMap({
       }
     }
 
-    if (bounds.length > 1) {
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
-    } else {
-      map.setView([userLat, userLng], 13);
+    // Fit bounds ONLY when the crash location or hospital list changes —
+    // never snap back out when the user zooms in or selects a different pin.
+    const nextKey = `${userLat.toFixed(4)},${userLng.toFixed(4)}|${hospitals
+      .map((h) => h.id)
+      .join(",")}`;
+    if (fittedKeyRef.current !== nextKey) {
+      fittedKeyRef.current = nextKey;
+      if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+      } else {
+        map.setView([userLat, userLng], 13);
+      }
     }
-  }, [userLat, userLng, hospitals, selectedId, onSelect]);
+  }, [userLat, userLng, hospitals, selectedId]);
 
   return (
     <div
